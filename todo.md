@@ -60,8 +60,13 @@
 - [x] Add Vercel integration - Auto inject environment variables
 - [x] Add Supabase integration - Auto execute SQL
 - [x] Add Supabase integration - Auto create storage buckets
-- [ ] Add FlutterFlow manual integration guide with code snippets
+- [x] Add FlutterFlow manual integration guide with code snippets
 - [x] Add "Deploy Backend Automatically" button and workflow
 - [x] Add deployment status tracking
-- [ ] Add GitHub repo URL and Vercel URL display
+- [x] Add GitHub repo URL and Vercel URL display
+
+
+
+## Bugs to Fix
+- [x] Fix Perplexity API "Bad Request" error (changed model from llama-3.1-sonar-small-128k-online to sonar)
 

@@ -8,11 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { trpc } from "@/lib/trpc";
-import { ArrowLeft, CheckCircle2, Circle, Loader2, Play, Copy } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Loader2, Play, Copy, Rocket, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const statusConfig = {
   analyzing: { label: "1. Analyzing", color: "bg-blue-100 text-blue-800", step: 1 },
@@ -56,6 +57,16 @@ export default function ProjectDetail() {
     },
   });
 
+  const deployBackendMutation = trpc.projects.deployBackend.useMutation({
+    onSuccess: (result) => {
+      toast.success("Backend deployed successfully!");
+      utils.projects.get.invalidate({ id: projectId });
+    },
+    onError: (error) => {
+      toast.error(`Deployment failed: ${error.message}`);
+    },
+  });
+
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast.success("Copied to clipboard!");
@@ -63,6 +74,10 @@ export default function ProjectDetail() {
 
   const handleRunAnalysis = () => {
     runAnalysisMutation.mutate({ projectId });
+  };
+
+  const handleDeployBackend = () => {
+    deployBackendMutation.mutate({ projectId });
   };
 
   const handleSaveFigmaLink = () => {
@@ -104,18 +119,18 @@ export default function ProjectDetail() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       </DashboardLayout>
     );
   }
 
-  if (!data || !data.project) {
+  if (!data?.project) {
     return (
       <DashboardLayout>
         <div className="text-center py-12">
-          <h2 className="text-2xl font-bold">Project not found</h2>
+          <h2 className="text-2xl font-bold text-gray-900">Project not found</h2>
           <Link href="/projects">
             <Button className="mt-4">Back to Projects</Button>
           </Link>
@@ -124,294 +139,436 @@ export default function ProjectDetail() {
     );
   }
 
-  const { project, analysis } = data;
-  const status = statusConfig[project.status as keyof typeof statusConfig];
-  const currentStep = status.step;
+  const { project, analysis, screenshots, steps } = data;
+  const currentStatus = statusConfig[project.status as keyof typeof statusConfig];
 
   return (
     <DashboardLayout>
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <Link href="/projects">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-bold text-foreground">{project.name}</h1>
-              <Badge className={status.color} variant="secondary">
-                {status.label}
-              </Badge>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link href="/projects">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
+              <p className="text-gray-600 mt-1">{project.featureDescription}</p>
             </div>
-            <p className="text-muted-foreground mt-2">
-              Created {format(new Date(project.createdAt), "MMMM d, yyyy")}
-            </p>
           </div>
+          <Badge className={currentStatus.color}>{currentStatus.label}</Badge>
         </div>
 
-        {/* Progress Timeline */}
+        {/* Project Info */}
         <Card>
           <CardHeader>
-            <CardTitle>Workflow Progress</CardTitle>
+            <CardTitle>Project Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {[
-                { step: 1, title: "Architecture Analysis", status: "analyzing" },
-                { step: 2, title: "UI Design", status: "awaiting_design" },
-                { step: 3, title: "Frontend Assembly", status: "awaiting_assembly" },
-                { step: 4, title: "Backend Deployment", status: "awaiting_backend" },
-                { step: 5, title: "Completion", status: "completed" },
-              ].map((item) => {
-                const isCompleted = currentStep > item.step;
-                const isCurrent = currentStep === item.step;
-                return (
-                  <div key={item.step} className="flex items-center gap-4">
-                    {isCompleted ? (
-                      <CheckCircle2 className="h-6 w-6 text-green-600" />
-                    ) : isCurrent ? (
-                      <Circle className="h-6 w-6 text-primary fill-primary" />
-                    ) : (
-                      <Circle className="h-6 w-6 text-muted-foreground" />
-                    )}
-                    <div className="flex-1">
-                      <p className={`font-medium ${isCurrent ? "text-primary" : isCompleted ? "text-foreground" : "text-muted-foreground"}`}>
-                        {item.title}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
+          <CardContent className="space-y-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-gray-600">Created</p>
+                <p className="font-medium">{format(new Date(project.createdAt), "PPP")}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Last Updated</p>
+                <p className="font-medium">{format(new Date(project.updatedAt), "PPP")}</p>
+              </div>
+              {project.appStoreLink && (
+                <div className="col-span-2">
+                  <p className="text-sm text-gray-600">App Store Link</p>
+                  <a
+                    href={project.appStoreLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline flex items-center gap-1"
+                  >
+                    {project.appStoreLink}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
 
-        {/* Workflow Steps */}
-        <Tabs defaultValue="step1" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="step1">Analysis</TabsTrigger>
-            <TabsTrigger value="step2">Design</TabsTrigger>
-            <TabsTrigger value="step3">Assembly</TabsTrigger>
-            <TabsTrigger value="step4">Backend</TabsTrigger>
-          </TabsList>
+        {/* Screenshots */}
+        {screenshots && screenshots.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Screenshots</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-4">
+                {screenshots.map((screenshot) => (
+                  <img
+                    key={screenshot.id}
+                    src={screenshot.fileUrl}
+                    alt="Project screenshot"
+                    className="rounded-lg border"
+                  />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Step 1: Analysis */}
-          <TabsContent value="step1">
-            <Card>
-              <CardHeader>
-                <CardTitle>Step 1: Architecture Analysis</CardTitle>
-                <CardDescription>
-                  Run AI-powered analysis to generate technical specifications
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {!analysis ? (
-                  <div className="text-center py-8 space-y-4">
-                    <p className="text-muted-foreground">
-                      Click the button below to start AI analysis using Perplexity, OpenAI, and Gemini
-                    </p>
+        {/* Step 1: Analysis */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Step 1: AI Analysis</CardTitle>
+                <CardDescription>Generate architecture and technical specifications</CardDescription>
+              </div>
+              {!analysis && (
+                <Button
+                  onClick={handleRunAnalysis}
+                  disabled={runAnalysisMutation.isPending}
+                >
+                  {runAnalysisMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4 mr-2" />
+                      Run Analysis
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          {analysis && (
+            <CardContent>
+              <Tabs defaultValue="overview" className="w-full">
+                <TabsList className="grid w-full grid-cols-7">
+                  <TabsTrigger value="overview">Overview</TabsTrigger>
+                  <TabsTrigger value="schema">DB Schema</TabsTrigger>
+                  <TabsTrigger value="rls">RLS Policies</TabsTrigger>
+                  <TabsTrigger value="storage">Storage</TabsTrigger>
+                  <TabsTrigger value="functions">Functions</TabsTrigger>
+                  <TabsTrigger value="prompts">Prompts</TabsTrigger>
+                  <TabsTrigger value="raw">Raw Output</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="overview" className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold mb-2">Tech Stack & Overview</h3>
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <pre className="whitespace-pre-wrap text-sm">{analysis.techRecommendations || "No overview available"}</pre>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="schema" className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold">Database Schema (SQL)</h3>
                     <Button
-                      onClick={handleRunAnalysis}
-                      disabled={runAnalysisMutation.isPending}
-                      size="lg"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(analysis.dbSchema || "")}
                     >
-                      {runAnalysisMutation.isPending ? (
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy SQL
+                    </Button>
+                  </div>
+                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-sm">{analysis.dbSchema || "No schema available"}</pre>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="rls" className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold">Row Level Security Policies</h3>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(analysis.rlsPolicies || "")}
+                    >
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy SQL
+                    </Button>
+                  </div>
+                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-sm">{analysis.rlsPolicies || "No RLS policies available"}</pre>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="storage" className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold">Storage Buckets Configuration</h3>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(analysis.storageBuckets || "")}
+                    >
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy JSON
+                    </Button>
+                  </div>
+                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-sm">{analysis.storageBuckets || "No storage buckets defined"}</pre>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="functions" className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold">Serverless Functions (Vercel)</h3>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(analysis.serverlessFunctions || "")}
+                    >
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy Code
+                    </Button>
+                  </div>
+                  <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
+                    <pre className="text-sm">{analysis.serverlessFunctions || "No serverless functions available"}</pre>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="prompts" className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold mb-2">Prompt Library</h3>
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <pre className="whitespace-pre-wrap text-sm">{analysis.promptLibrary || "No prompts available"}</pre>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="raw" className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold mb-2">Perplexity Research</h3>
+                    <Textarea
+                      value={analysis.perplexityOutput || ""}
+                      readOnly
+                      className="min-h-[150px] font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold mb-2">OpenAI Specification</h3>
+                    <Textarea
+                      value={analysis.openaiOutput || ""}
+                      readOnly
+                      className="min-h-[150px] font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold mb-2">Gemini Master Blueprint</h3>
+                    <Textarea
+                      value={analysis.geminiMasterPrompt || ""}
+                      readOnly
+                      className="min-h-[200px] font-mono text-sm"
+                    />
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              {/* Deploy Backend Button */}
+              {analysis && (
+                <div className="mt-6 p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-purple-900 mb-1">Deploy Backend Automatically</h4>
+                      <p className="text-sm text-purple-700 mb-3">
+                        Automatically create GitHub repo, deploy to Vercel, setup Supabase SQL and storage buckets
+                      </p>
+                      {analysis.deploymentStatus && (
+                        <Alert className="mb-3">
+                          <AlertDescription>
+                            <strong>Status:</strong> {analysis.deploymentStatus}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                      {analysis.githubRepoUrl && (
+                        <div className="mb-2">
+                          <a
+                            href={analysis.githubRepoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-primary hover:underline flex items-center gap-1"
+                          >
+                            GitHub Repo <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      )}
+                      {analysis.vercelProjectUrl && (
+                        <div>
+                          <a
+                            href={analysis.vercelProjectUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-primary hover:underline flex items-center gap-1"
+                          >
+                            Vercel Project <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      onClick={handleDeployBackend}
+                      disabled={deployBackendMutation.isPending || analysis.deploymentStatus === "completed"}
+                      className="bg-purple-600 hover:bg-purple-700"
+                    >
+                      {deployBackendMutation.isPending ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          Analyzing...
+                          Deploying...
                         </>
                       ) : (
                         <>
-                          <Play className="h-4 w-4 mr-2" />
-                          Run Analysis
+                          <Rocket className="h-4 w-4 mr-2" />
+                          {analysis.deploymentStatus === "completed" ? "Deployed" : "Deploy Now"}
                         </>
                       )}
                     </Button>
                   </div>
-                ) : (
-                  <div className="space-y-6">
-                    {/* DB Schema */}
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <Label className="text-base font-semibold">Database Schema</Label>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => copyToClipboard(analysis.dbSchema || "")}
-                        >
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copy
-                        </Button>
-                      </div>
-                      <Textarea
-                        value={analysis.dbSchema || ""}
-                        readOnly
-                        rows={10}
-                        className="font-mono text-sm"
-                      />
-                    </div>
+                </div>
+              )}
+            </CardContent>
+          )}
+        </Card>
 
-                    {/* API Logic */}
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <Label className="text-base font-semibold">API Logic</Label>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => copyToClipboard(analysis.apiLogic || "")}
-                        >
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copy
-                        </Button>
-                      </div>
-                      <Textarea
-                        value={analysis.apiLogic || ""}
-                        readOnly
-                        rows={10}
-                        className="font-mono text-sm"
-                      />
-                    </div>
-
-                    {/* Tech Recommendations */}
-                    <div>
-                      <Label className="text-base font-semibold">Technology Recommendations</Label>
-                      <Textarea
-                        value={analysis.techRecommendations || ""}
-                        readOnly
-                        rows={6}
-                        className="mt-2"
-                      />
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Step 2: Design */}
-          <TabsContent value="step2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Step 2: UI Design</CardTitle>
-                <CardDescription>
-                  Create your Figma design and provide the link
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="figmaLink">Figma Project Link</Label>
+        {/* Step 2: Design */}
+        {analysis && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Step 2: UI Design (Figma)</CardTitle>
+              <CardDescription>Create your UI design in Figma</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="figma-link">Figma Design Link</Label>
+                <div className="flex gap-2 mt-2">
                   <Input
-                    id="figmaLink"
-                    placeholder="https://www.figma.com/file/..."
+                    id="figma-link"
+                    placeholder="https://figma.com/..."
                     value={figmaLink}
                     onChange={(e) => setFigmaLink(e.target.value)}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    After creating your Figma design, paste the link here
-                  </p>
+                  <Button onClick={handleSaveFigmaLink} disabled={updateProjectMutation.isPending}>
+                    Save
+                  </Button>
                 </div>
-                <Button onClick={handleSaveFigmaLink} disabled={updateProjectMutation.isPending}>
-                  {updateProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : null}
-                  Save & Continue
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Step 3: Assembly */}
-          <TabsContent value="step3">
-            <Card>
-              <CardHeader>
-                <CardTitle>Step 3: Frontend Assembly</CardTitle>
-                <CardDescription>
-                  Complete these tasks in FlutterFlow
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="importedFigma"
-                      checked={checklist.importedFigma}
-                      onCheckedChange={(checked) =>
-                        setChecklist({ ...checklist, importedFigma: checked as boolean })
-                      }
-                    />
-                    <label htmlFor="importedFigma" className="text-sm cursor-pointer">
-                      Imported Figma to FlutterFlow
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="connectedAuth"
-                      checked={checklist.connectedAuth}
-                      onCheckedChange={(checked) =>
-                        setChecklist({ ...checklist, connectedAuth: checked as boolean })
-                      }
-                    />
-                    <label htmlFor="connectedAuth" className="text-sm cursor-pointer">
-                      Connected Supabase/Firebase Auth
-                    </label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="createdPages"
-                      checked={checklist.createdPages}
-                      onCheckedChange={(checked) =>
-                        setChecklist({ ...checklist, createdPages: checked as boolean })
-                      }
-                    />
-                    <label htmlFor="createdPages" className="text-sm cursor-pointer">
-                      Created main pages (Home, Upload, Profile)
-                    </label>
-                  </div>
+        {/* Step 3: Assembly */}
+        {project.status !== "analyzing" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Step 3: Frontend Assembly (FlutterFlow)</CardTitle>
+              <CardDescription>Build your app in FlutterFlow</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="imported-figma"
+                    checked={checklist.importedFigma}
+                    onCheckedChange={(checked) =>
+                      setChecklist({ ...checklist, importedFigma: checked as boolean })
+                    }
+                  />
+                  <label htmlFor="imported-figma" className="text-sm cursor-pointer">
+                    Imported Figma design to FlutterFlow
+                  </label>
                 </div>
-                <Button onClick={handleCompleteChecklist} disabled={updateProjectMutation.isPending}>
-                  {updateProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : null}
-                  Complete & Continue
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="connected-auth"
+                    checked={checklist.connectedAuth}
+                    onCheckedChange={(checked) =>
+                      setChecklist({ ...checklist, connectedAuth: checked as boolean })
+                    }
+                  />
+                  <label htmlFor="connected-auth" className="text-sm cursor-pointer">
+                    Connected Supabase authentication
+                  </label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="created-pages"
+                    checked={checklist.createdPages}
+                    onCheckedChange={(checked) =>
+                      setChecklist({ ...checklist, createdPages: checked as boolean })
+                    }
+                  />
+                  <label htmlFor="created-pages" className="text-sm cursor-pointer">
+                    Created all pages and connected API calls
+                  </label>
+                </div>
+              </div>
+              <Button onClick={handleCompleteChecklist} disabled={updateProjectMutation.isPending}>
+                Mark Assembly Complete
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Step 4: Backend */}
-          <TabsContent value="step4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Step 4: Backend Deployment</CardTitle>
-                <CardDescription>
-                  Deploy your backend and provide the API URL
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="backendUrl">Deployed API URL</Label>
+        {/* Step 4: Backend */}
+        {(project.status === "awaiting_backend" || project.status === "completed") && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Step 4: Backend Integration</CardTitle>
+              <CardDescription>Connect your backend URL</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="backend-url">Backend URL</Label>
+                <div className="flex gap-2 mt-2">
                   <Input
-                    id="backendUrl"
-                    placeholder="https://your-api.vercel.app"
+                    id="backend-url"
+                    placeholder="https://your-backend.vercel.app"
                     value={backendUrl}
                     onChange={(e) => setBackendUrl(e.target.value)}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    After deploying to Vercel/Railway, paste the API URL here
-                  </p>
+                  <Button onClick={handleSaveBackendUrl} disabled={updateProjectMutation.isPending}>
+                    Complete Project
+                  </Button>
                 </div>
-                <Button onClick={handleSaveBackendUrl} disabled={updateProjectMutation.isPending}>
-                  {updateProjectMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : null}
-                  Complete Project
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Workflow Timeline */}
+        {steps && steps.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Workflow Timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {steps.map((step) => (
+                  <div key={step.id} className="flex items-start gap-3">
+                    {step.completed ? (
+                      <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
+                    ) : (
+                      <Circle className="h-5 w-5 text-gray-400 mt-0.5" />
+                    )}
+                    <div className="flex-1">
+                      <p className="font-medium">{step.stepName}</p>
+                      {step.completedAt && (
+                        <p className="text-sm text-gray-600">
+                          Completed: {format(new Date(step.completedAt), "PPp")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </DashboardLayout>
   );
