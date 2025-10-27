@@ -1,0 +1,46 @@
+# Flutter Project Manager - TODO
+
+## Phase 1: Database Schema & Backend API
+- [x] Design and implement database schema for projects, API keys, analysis results, and workflow steps
+- [x] Create database helper functions in server/db.ts
+- [x] Implement tRPC procedures for authentication
+- [x] Implement tRPC procedures for API key management (CRUD)
+- [x] Implement tRPC procedures for project management (CRUD)
+- [x] Implement tRPC procedures for workflow steps
+- [x] Add file upload support for project screenshots
+- [x] Integrate external AI APIs (Perplexity, OpenAI, Gemini) for analysis
+
+## Phase 2: Frontend Core UI
+- [x] Design color scheme and typography in index.css
+- [x] Create DashboardLayout with sidebar navigation
+- [x] Build Settings page for API key management
+- [x] Build Projects Dashboard (list view with status)
+- [x] Add project creation flow - Step 1: Input Form
+- [x] Add project creation flow - Step 2: Architecture Analysis
+- [x] Add project creation flow - Step 3: UI Design Input
+- [x] Add project creation flow - Step 4: Frontend Assembly Checklist
+- [x] Add project creation flow - Step 5-6: Backend Deployment
+- [x] Add project creation flow - Step 7-8: Completion
+
+## Phase 3: Project Management Features
+- [x] Add project detail view with progress timeline
+- [x] Implement status tracking and updates
+- [ ] Add search and filter functionality for projects
+- [ ] Create project analytics/statistics view
+- [x] Add export functionality for analysis results
+- [x] Implement copy-to-clipboard for code snippets
+
+## Phase 4: Testing & Polish
+- [ ] Test all workflow steps end-to-end
+- [ ] Add loading states and error handling
+- [ ] Implement optimistic updates where appropriate
+- [ ] Add empty states for all lists
+- [ ] Test file upload functionality
+- [ ] Verify API integrations
+- [ ] Add user feedback (toasts, notifications)
+
+## Phase 5: Deployment
+- [ ] Create checkpoint before deployment
+- [ ] Test in production environment
+- [ ] Document deployment process
+

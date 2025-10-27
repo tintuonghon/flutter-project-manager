@@ -25,4 +25,73 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+// API Keys table (encrypted storage)
+export const apiKeys = mysqlTable("api_keys", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  keyName: varchar("keyName", { length: 100 }).notNull(),
+  keyValue: text("keyValue").notNull(), // encrypted
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ApiKey = typeof apiKeys.$inferSelect;
+export type InsertApiKey = typeof apiKeys.$inferInsert;
+
+// Projects table
+export const projects = mysqlTable("projects", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  appStoreLink: text("appStoreLink"),
+  featureDescription: text("featureDescription"),
+  status: mysqlEnum("status", ["analyzing", "awaiting_design", "awaiting_assembly", "awaiting_backend", "completed"]).default("analyzing").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = typeof projects.$inferInsert;
+
+// Project Screenshots
+export const projectScreenshots = mysqlTable("project_screenshots", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  fileUrl: text("fileUrl").notNull(),
+  fileKey: text("fileKey").notNull(),
+  uploadedAt: timestamp("uploadedAt").defaultNow().notNull(),
+});
+
+export type ProjectScreenshot = typeof projectScreenshots.$inferSelect;
+export type InsertProjectScreenshot = typeof projectScreenshots.$inferInsert;
+
+// Project Analysis Results
+export const projectAnalysis = mysqlTable("project_analysis", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  perplexityOutput: text("perplexityOutput"),
+  openaiOutput: text("openaiOutput"),
+  geminiMasterPrompt: text("geminiMasterPrompt"),
+  dbSchema: text("dbSchema"),
+  apiLogic: text("apiLogic"),
+  techRecommendations: text("techRecommendations"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ProjectAnalysis = typeof projectAnalysis.$inferSelect;
+export type InsertProjectAnalysis = typeof projectAnalysis.$inferInsert;
+
+// Project Steps Tracking
+export const projectSteps = mysqlTable("project_steps", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  stepNumber: int("stepNumber").notNull(),
+  stepName: varchar("stepName", { length: 100 }).notNull(),
+  completed: int("completed").default(0).notNull(), // 0 = false, 1 = true
+  data: text("data"), // JSON string for flexible data storage
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ProjectStep = typeof projectSteps.$inferSelect;
+export type InsertProjectStep = typeof projectSteps.$inferInsert;
