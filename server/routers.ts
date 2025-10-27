@@ -248,6 +248,180 @@ export const appRouter = router({
         });
         return { success: true };
       }),
+    deployBackend: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const { getProjectById, getProjectAnalysis, getUserApiKeys } = await import("./db");
+        const { decrypt } = await import("./encryption");
+        const { createGitHubRepo, pushCodeToGitHub, getGitHubUsername } = await import("./githubIntegration");
+        const { createVercelProject, setVercelEnvVars } = await import("./vercelIntegration");
+        const { executeSupabaseSQL, createMultipleBuckets } = await import("./supabaseIntegration");
+        const { eq } = await import("drizzle-orm");
+        const { projectAnalysis } = await import("../drizzle/schema");
+        
+        // Get project and analysis
+        const project = await getProjectById(input.projectId, ctx.user.id);
+        if (!project) throw new Error("Project not found");
+        
+        const analysisData = await getProjectAnalysis(input.projectId);
+        if (!analysisData) throw new Error("Analysis not found. Please run analysis first.");
+        
+        // Get API keys
+        const keys = await getUserApiKeys(ctx.user.id);
+        const apiKeysMap = keys.reduce((acc, key) => {
+          acc[key.keyName] = decrypt(key.keyValue);
+          return acc;
+        }, {} as Record<string, string>);
+        
+        // Check required keys
+        const requiredKeys = ["GITHUB_TOKEN", "VERCEL_TOKEN", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"];
+        for (const key of requiredKeys) {
+          if (!apiKeysMap[key]) {
+            throw new Error(`Missing required API key: ${key}`);
+          }
+        }
+        
+        try {
+          // Update deployment status
+          const db = await import("./db").then(m => m.getDb());
+          if (db) {
+            await db.update(projectAnalysis).set({ deploymentStatus: "creating_repo" }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          // Step 1: Create GitHub repo
+          const githubUsername = await getGitHubUsername(apiKeysMap.GITHUB_TOKEN);
+          const repoName = project.name.toLowerCase().replace(/[^a-z0-9-]/g, "-") + "-backend";
+          const { repoUrl, fullName } = await createGitHubRepo({
+            name: repoName,
+            description: `Backend for ${project.name}`,
+            private: true,
+            githubToken: apiKeysMap.GITHUB_TOKEN,
+          });
+          
+          // Update status
+          if (db) {
+            await db.update(projectAnalysis).set({ 
+              githubRepoUrl: repoUrl,
+              deploymentStatus: "pushing_code" 
+            }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          // Step 2: Push serverless functions code
+          if (analysisData.serverlessFunctions) {
+            // Parse functions from the blueprint
+            const functionFiles = [];
+            const functionMatches = Array.from(analysisData.serverlessFunctions.matchAll(/```(?:javascript|js)?\n\/\/ (api\/[^\n]+)\n([\s\S]*?)```/g));
+            for (const match of functionMatches) {
+              functionFiles.push({
+                path: match[1],
+                content: match[2].trim(),
+              });
+            }
+            
+            if (functionFiles.length > 0) {
+              await pushCodeToGitHub({
+                repoName,
+                owner: githubUsername,
+                files: functionFiles,
+                githubToken: apiKeysMap.GITHUB_TOKEN,
+              });
+            }
+          }
+          
+          // Update status
+          if (db) {
+            await db.update(projectAnalysis).set({ deploymentStatus: "creating_vercel_project" }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          // Step 3: Create Vercel project
+          const { projectUrl } = await createVercelProject({
+            name: repoName,
+            githubRepoFullName: fullName,
+            vercelToken: apiKeysMap.VERCEL_TOKEN,
+          });
+          
+          // Update status
+          if (db) {
+            await db.update(projectAnalysis).set({ 
+              vercelProjectUrl: projectUrl,
+              deploymentStatus: "setting_env_vars" 
+            }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          // Step 4: Set Vercel environment variables
+          await setVercelEnvVars({
+            projectId: repoName,
+            envVars: {
+              SUPABASE_URL: apiKeysMap.SUPABASE_URL,
+              SUPABASE_ANON_KEY: apiKeysMap.SUPABASE_ANON_KEY || "",
+              SUPABASE_SERVICE_KEY: apiKeysMap.SUPABASE_SERVICE_KEY,
+            },
+            vercelToken: apiKeysMap.VERCEL_TOKEN,
+          });
+          
+          // Update status
+          if (db) {
+            await db.update(projectAnalysis).set({ deploymentStatus: "executing_sql" }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          // Step 5: Execute Supabase SQL
+          if (analysisData.dbSchema) {
+            await executeSupabaseSQL({
+              supabaseUrl: apiKeysMap.SUPABASE_URL,
+              supabaseServiceKey: apiKeysMap.SUPABASE_SERVICE_KEY,
+              sql: analysisData.dbSchema,
+            });
+          }
+          
+          // Step 6: Execute RLS Policies
+          if (analysisData.rlsPolicies) {
+            await executeSupabaseSQL({
+              supabaseUrl: apiKeysMap.SUPABASE_URL,
+              supabaseServiceKey: apiKeysMap.SUPABASE_SERVICE_KEY,
+              sql: analysisData.rlsPolicies,
+            });
+          }
+          
+          // Update status
+          if (db) {
+            await db.update(projectAnalysis).set({ deploymentStatus: "creating_buckets" }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          // Step 7: Create storage buckets
+          if (analysisData.storageBuckets) {
+            try {
+              const buckets = JSON.parse(analysisData.storageBuckets);
+              await createMultipleBuckets(
+                apiKeysMap.SUPABASE_URL,
+                apiKeysMap.SUPABASE_SERVICE_KEY,
+                buckets
+              );
+            } catch (e) {
+              console.error("Failed to parse or create buckets:", e);
+            }
+          }
+          
+          // Final status update
+          if (db) {
+            await db.update(projectAnalysis).set({ deploymentStatus: "completed" }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          
+          return { 
+            success: true,
+            githubRepoUrl: repoUrl,
+            vercelProjectUrl: projectUrl,
+          };
+        } catch (error: any) {
+          // Update status to failed
+          const db = await import("./db").then(m => m.getDb());
+          if (db) {
+            await db.update(projectAnalysis).set({ 
+              deploymentStatus: `failed: ${error.message}` 
+            }).where(eq(projectAnalysis.id, analysisData.id));
+          }
+          throw error;
+        }
+      }),
   }),
 });
 

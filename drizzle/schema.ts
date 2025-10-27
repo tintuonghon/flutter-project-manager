@@ -73,8 +73,15 @@ export const projectAnalysis = mysqlTable("project_analysis", {
   openaiOutput: text("openaiOutput"),
   geminiMasterPrompt: text("geminiMasterPrompt"),
   dbSchema: text("dbSchema"),
+  rlsPolicies: text("rlsPolicies"),
+  storageBuckets: text("storageBuckets"),
   apiLogic: text("apiLogic"),
+  serverlessFunctions: text("serverlessFunctions"),
+  promptLibrary: text("promptLibrary"),
   techRecommendations: text("techRecommendations"),
+  githubRepoUrl: varchar("githubRepoUrl", { length: 500 }),
+  vercelProjectUrl: varchar("vercelProjectUrl", { length: 500 }),
+  deploymentStatus: varchar("deploymentStatus", { length: 50 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

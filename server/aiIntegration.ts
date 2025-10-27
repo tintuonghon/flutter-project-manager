@@ -15,7 +15,11 @@ interface AnalysisResult {
   openaiOutput: string;
   geminiMasterPrompt: string;
   dbSchema: string;
+  rlsPolicies: string;
+  storageBuckets: string;
   apiLogic: string;
+  serverlessFunctions: string;
+  promptLibrary: string;
   techRecommendations: string;
 }
 
@@ -120,8 +124,8 @@ async function callGeminiAPI(
   openaiOutput: string,
   input: AnalysisInput,
   apiKey: string
-): Promise<{ masterPrompt: string; dbSchema: string; apiLogic: string; techRecommendations: string }> {
-  const prompt = `You are a technical architect creating a "Master Prompt" (implementation contract) for developers.
+): Promise<{ masterPrompt: string; dbSchema: string; rlsPolicies: string; storageBuckets: string; apiLogic: string; serverlessFunctions: string; promptLibrary: string; techRecommendations: string }> {
+  const prompt = `You are a technical architect creating a comprehensive "Master Blueprint" for a Flutter mobile app.
 
 Project: ${input.projectName}
 
@@ -131,33 +135,46 @@ ${perplexityOutput}
 Technical Specification:
 ${openaiOutput}
 
-Create a comprehensive Master Prompt in the following format:
+Create a Master Blueprint with exactly 6 sections:
 
-## DATABASE SCHEMA
-Provide complete SQL schema with:
-- Table definitions
-- Relationships (foreign keys)
-- Indexes
-- Constraints
+## SECTION 1: OVERVIEW
+Provide:
+- Tech Stack summary (Frontend: Flutter, Backend: Supabase + Vercel)
+- Monetization strategy
+- Key features summary
 
-## API LOGIC
-Provide detailed API specifications:
-- Endpoint definitions
-- Request/response formats
-- Authentication flow
-- Error handling
-- Business logic for each endpoint
+## SECTION 2: DATABASE SCHEMA
+Provide complete PostgreSQL/Supabase SQL:
+- CREATE TABLE statements for all tables
+- Foreign key relationships
+- Indexes for performance
+- Default values and constraints
 
-## TECHNOLOGY RECOMMENDATIONS
-Recommend:
-- Backend framework (Node.js/Python/etc.)
-- Database (Supabase/Firebase/PostgreSQL)
-- Authentication method
-- File storage solution
-- Deployment platform (Vercel/Railway/etc.)
-- Third-party services needed
+## SECTION 3: RLS POLICIES
+Provide Row Level Security policies for Supabase:
+- SELECT policies (who can read)
+- INSERT policies (who can create)
+- UPDATE policies (who can modify)
+- DELETE policies (who can remove)
+Use proper SQL syntax: CREATE POLICY ... ON table_name ...
 
-Format each section clearly with code examples where appropriate.`;
+## SECTION 4: STORAGE BUCKETS
+Provide JSON array of storage buckets:
+[{"name": "avatars", "public": true}, {"name": "documents", "public": false}]
+
+## SECTION 5: SERVERLESS FUNCTIONS
+Provide complete Node.js code for at least 3 Vercel serverless functions:
+- Each function in separate code block with filename
+- Include error handling and validation
+- Use Supabase client for database operations
+Example: api/search.js, api/calculate.js, api/process.js
+
+## SECTION 6: PROMPT LIBRARY
+Provide:
+6.1 FIGMA DESIGN PROMPT: Detailed prompt for designing UI in Figma
+6.2 FLUTTERFLOW INSTRUCTIONS: Step-by-step guide for FlutterFlow integration
+
+Format each section with clear headers and code blocks.`;
 
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${apiKey}`,
@@ -192,15 +209,22 @@ Format each section clearly with code examples where appropriate.`;
   const fullOutput = data.candidates[0].content.parts[0].text;
 
   // Parse sections from the output
-  const dbSchemaMatch = fullOutput.match(/## DATABASE SCHEMA([\s\S]*?)(?=## |$)/);
-  const apiLogicMatch = fullOutput.match(/## API LOGIC([\s\S]*?)(?=## |$)/);
-  const techRecommendationsMatch = fullOutput.match(/## TECHNOLOGY RECOMMENDATIONS([\s\S]*?)(?=## |$)/);
+  const section1Match = fullOutput.match(/## SECTION 1: OVERVIEW([\s\S]*?)(?=## SECTION |$)/);
+  const section2Match = fullOutput.match(/## SECTION 2: DATABASE SCHEMA([\s\S]*?)(?=## SECTION |$)/);
+  const section3Match = fullOutput.match(/## SECTION 3: RLS POLICIES([\s\S]*?)(?=## SECTION |$)/);
+  const section4Match = fullOutput.match(/## SECTION 4: STORAGE BUCKETS([\s\S]*?)(?=## SECTION |$)/);
+  const section5Match = fullOutput.match(/## SECTION 5: SERVERLESS FUNCTIONS([\s\S]*?)(?=## SECTION |$)/);
+  const section6Match = fullOutput.match(/## SECTION 6: PROMPT LIBRARY([\s\S]*?)(?=## SECTION |$)/);
 
   return {
     masterPrompt: fullOutput,
-    dbSchema: dbSchemaMatch ? dbSchemaMatch[1].trim() : "",
-    apiLogic: apiLogicMatch ? apiLogicMatch[1].trim() : "",
-    techRecommendations: techRecommendationsMatch ? techRecommendationsMatch[1].trim() : "",
+    dbSchema: section2Match ? section2Match[1].trim() : "",
+    rlsPolicies: section3Match ? section3Match[1].trim() : "",
+    storageBuckets: section4Match ? section4Match[1].trim() : "",
+    apiLogic: section2Match ? section2Match[1].trim() : "", // API logic is part of overview
+    serverlessFunctions: section5Match ? section5Match[1].trim() : "",
+    promptLibrary: section6Match ? section6Match[1].trim() : "",
+    techRecommendations: section1Match ? section1Match[1].trim() : "",
   };
 }
 
@@ -229,7 +253,11 @@ export async function runProjectAnalysis(
     openaiOutput,
     geminiMasterPrompt: geminiResult.masterPrompt,
     dbSchema: geminiResult.dbSchema,
+    rlsPolicies: geminiResult.rlsPolicies,
+    storageBuckets: geminiResult.storageBuckets,
     apiLogic: geminiResult.apiLogic,
+    serverlessFunctions: geminiResult.serverlessFunctions,
+    promptLibrary: geminiResult.promptLibrary,
     techRecommendations: geminiResult.techRecommendations,
   };
 }

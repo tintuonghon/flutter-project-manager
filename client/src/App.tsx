@@ -9,6 +9,7 @@ import Settings from "./pages/Settings";
 import Projects from "./pages/Projects";
 import NewProject from "./pages/NewProject";
 import ProjectDetail from "./pages/ProjectDetail";
+import EditProject from "./pages/EditProject";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -18,6 +19,7 @@ function Router() {
       <Route path={"/settings"} component={Settings} />
       <Route path={"/projects"} component={Projects} />
       <Route path={"/projects/new"} component={NewProject} />
+      <Route path={"/projects/:id/edit"} component={EditProject} />
       <Route path={"/projects/:id"} component={ProjectDetail} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
