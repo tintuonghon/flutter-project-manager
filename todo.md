@@ -83,3 +83,16 @@
 - [x] Add step-by-step instructions for each section
 - [x] Show which sections go to which tools clearly
 
+
+
+## Phase 7: Vietnamese Localization
+- [x] Việt hóa Dashboard page
+- [ ] Việt hóa Projects list page
+- [ ] Việt hóa Settings page
+- [x] Việt hóa Project Detail page (tabs, buttons, instructions) - Keep code/prompts in English
+- [ ] Việt hóa New Project form
+- [ ] Việt hóa Edit Project form
+- [ ] Việt hóa error messages and toasts
+- [x] Check if GITHUB_TOKEN exists in Settings (Confirmed: All tokens present)
+- [x] Confirmed all required tokens available (GITHUB_API_KEY, VERCEL_API_TOKEN, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY)
+

@@ -16,11 +16,11 @@ import { format } from "date-fns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const statusConfig = {
-  analyzing: { label: "1. Analyzing", color: "bg-blue-100 text-blue-800", step: 1 },
-  awaiting_design: { label: "2. Awaiting Design", color: "bg-yellow-100 text-yellow-800", step: 2 },
-  awaiting_assembly: { label: "3. Awaiting Assembly", color: "bg-orange-100 text-orange-800", step: 3 },
-  awaiting_backend: { label: "4. Awaiting Backend", color: "bg-purple-100 text-purple-800", step: 4 },
-  completed: { label: "5. Completed", color: "bg-green-100 text-green-800", step: 5 },
+  analyzing: { label: "1. Đang Phân Tích", color: "bg-blue-100 text-blue-800", step: 1 },
+  awaiting_design: { label: "2. Chờ Thiết Kế", color: "bg-yellow-100 text-yellow-800", step: 2 },
+  awaiting_assembly: { label: "3. Chờ Lắp Ráp", color: "bg-orange-100 text-orange-800", step: 3 },
+  awaiting_backend: { label: "4. Chờ Backend", color: "bg-purple-100 text-purple-800", step: 4 },
+  completed: { label: "5. Hoàn Thành", color: "bg-green-100 text-green-800", step: 5 },
 };
 
 export default function ProjectDetail() {
@@ -198,7 +198,7 @@ export default function ProjectDetail() {
         {screenshots && screenshots.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle>Screenshots</CardTitle>
+              <CardTitle>Ảnh Chụp Màn Hình</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-3 gap-4">
@@ -220,8 +220,8 @@ export default function ProjectDetail() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Step 1: AI Analysis</CardTitle>
-                <CardDescription>Generate architecture and technical specifications</CardDescription>
+                <CardTitle>Bước 1: Phân Tích AI</CardTitle>
+                <CardDescription>Tạo kiến trúc và đặc tả kỹ thuật</CardDescription>
               </div>
               {!analysis && (
                 <Button
@@ -231,12 +231,12 @@ export default function ProjectDetail() {
                   {runAnalysisMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      Analyzing...
+                      Đang phân tích...
                     </>
                   ) : (
                     <>
                       <Play className="h-4 w-4 mr-2" />
-                      Run Analysis
+                      Chạy Phân Tích
                     </>
                   )}
                 </Button>
@@ -247,31 +247,31 @@ export default function ProjectDetail() {
             <CardContent>
               <Tabs defaultValue="overview" className="w-full">
                 <TabsList className="grid w-full grid-cols-7">
-                  <TabsTrigger value="overview">Overview</TabsTrigger>
+                  <TabsTrigger value="overview">Tổng Quan</TabsTrigger>
                   <TabsTrigger value="schema">DB Schema</TabsTrigger>
                   <TabsTrigger value="rls">RLS Policies</TabsTrigger>
-                  <TabsTrigger value="storage">Storage</TabsTrigger>
+                  <TabsTrigger value="storage">Lưu Trữ</TabsTrigger>
                   <TabsTrigger value="functions">Functions</TabsTrigger>
                   <TabsTrigger value="prompts">Prompts</TabsTrigger>
-                  <TabsTrigger value="raw">Raw Output</TabsTrigger>
+                  <TabsTrigger value="raw">Kết Quả Gốc</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="overview" className="space-y-4">
                   <Alert className="bg-blue-50 border-blue-200">
                     <AlertDescription className="text-sm">
-                      📋 <strong>Purpose:</strong> High-level overview of tech stack, features, and monetization strategy. Use this for project documentation.
+                      📋 <strong>Mục đích:</strong> Tổng quan về tech stack, tính năng và chiến lược kiếm tiền. Dùng cho tài liệu dự án.
                     </AlertDescription>
                   </Alert>
                   <div>
                     <div className="flex justify-between items-center mb-2">
-                      <h3 className="font-semibold">Tech Stack & Overview</h3>
+                      <h3 className="font-semibold">Tech Stack & Tổng Quan</h3>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => copyToClipboard(analysis.techRecommendations || "")}
                       >
                         <Copy className="h-4 w-4 mr-2" />
-                        Copy Overview
+                        Sao Chép Tổng Quan
                       </Button>
                     </div>
                     <div className="bg-gray-50 p-4 rounded-lg">
@@ -283,7 +283,7 @@ export default function ProjectDetail() {
                 <TabsContent value="schema" className="space-y-4">
                   <Alert className="bg-green-50 border-green-200">
                     <AlertDescription className="text-sm">
-                      🗄️ <strong>Copy to:</strong> <Badge className="bg-green-600">Supabase</Badge> SQL Editor → Run this SQL to create tables
+                      🗄️ <strong>Sao chép vào:</strong> <Badge className="bg-green-600">Supabase</Badge> SQL Editor → Chạy SQL này để tạo bảng
                     </AlertDescription>
                   </Alert>
                   <div className="flex justify-between items-center">
@@ -295,7 +295,7 @@ export default function ProjectDetail() {
                       className="border-green-600 text-green-700 hover:bg-green-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy to Supabase
+                      Sao Chép vào Supabase
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -306,7 +306,7 @@ export default function ProjectDetail() {
                 <TabsContent value="rls" className="space-y-4">
                   <Alert className="bg-green-50 border-green-200">
                     <AlertDescription className="text-sm">
-                      🔒 <strong>Copy to:</strong> <Badge className="bg-green-600">Supabase</Badge> SQL Editor → Run after creating tables to enable security
+                      🔒 <strong>Sao chép vào:</strong> <Badge className="bg-green-600">Supabase</Badge> SQL Editor → Chạy sau khi tạo bảng để bật bảo mật
                     </AlertDescription>
                   </Alert>
                   <div className="flex justify-between items-center">
@@ -318,7 +318,7 @@ export default function ProjectDetail() {
                       className="border-green-600 text-green-700 hover:bg-green-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy to Supabase
+                      Sao Chép vào Supabase
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -329,11 +329,11 @@ export default function ProjectDetail() {
                 <TabsContent value="storage" className="space-y-4">
                   <Alert className="bg-green-50 border-green-200">
                     <AlertDescription className="text-sm">
-                      📦 <strong>Create in:</strong> <Badge className="bg-green-600">Supabase</Badge> Storage → Create buckets manually based on this config
+                      📦 <strong>Tạo trong:</strong> <Badge className="bg-green-600">Supabase</Badge> Storage → Tạo buckets thủ công dựa trên config này
                     </AlertDescription>
                   </Alert>
                   <div className="flex justify-between items-center">
-                    <h3 className="font-semibold">Storage Buckets Configuration</h3>
+                    <h3 className="font-semibold">Cấu Hình Storage Buckets</h3>
                     <Button
                       variant="outline"
                       size="sm"
@@ -341,7 +341,7 @@ export default function ProjectDetail() {
                       className="border-green-600 text-green-700 hover:bg-green-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy Config
+                      Sao Chép Config
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -352,7 +352,7 @@ export default function ProjectDetail() {
                 <TabsContent value="functions" className="space-y-4">
                   <Alert className="bg-gray-50 border-gray-300">
                     <AlertDescription className="text-sm">
-                      ⚡ <strong>Deploy to:</strong> <Badge className="bg-black">Vercel</Badge> → Create /api folder and paste these functions
+                      ⚡ <strong>Deploy vào:</strong> <Badge className="bg-black">Vercel</Badge> → Tạo thư mục /api và paste các functions này
                     </AlertDescription>
                   </Alert>
                   <div className="flex justify-between items-center">
@@ -364,7 +364,7 @@ export default function ProjectDetail() {
                       className="border-gray-800 text-gray-900 hover:bg-gray-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy to Vercel
+                      Sao Chép vào Vercel
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -375,12 +375,12 @@ export default function ProjectDetail() {
                 <TabsContent value="prompts" className="space-y-4">
                   <Alert className="bg-purple-50 border-purple-200">
                     <AlertDescription className="text-sm">
-                      🎨 <strong>Use in:</strong> <Badge className="bg-purple-600">Figma</Badge> for UI design + <Badge className="bg-blue-600">FlutterFlow</Badge> for implementation
+                      🎨 <strong>Dùng trong:</strong> <Badge className="bg-purple-600">Figma</Badge> để thiết kế UI + <Badge className="bg-blue-600">FlutterFlow</Badge> để triển khai
                     </AlertDescription>
                   </Alert>
                   <div>
                     <div className="flex justify-between items-center mb-2">
-                      <h3 className="font-semibold">Prompt Library</h3>
+                      <h3 className="font-semibold">Thư Viện Prompts</h3>
                       <Button
                         variant="outline"
                         size="sm"
@@ -388,7 +388,7 @@ export default function ProjectDetail() {
                         className="border-purple-600 text-purple-700 hover:bg-purple-50"
                       >
                         <Copy className="h-4 w-4 mr-2" />
-                        Copy Prompts
+                        Sao Chép Prompts
                       </Button>
                     </div>
                     <div className="bg-gray-50 p-4 rounded-lg">

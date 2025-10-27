@@ -11,22 +11,22 @@ export default function Home() {
 
   const stats = [
     {
-      title: "Total Projects",
+      title: "Tổng Dự Án",
       value: projects?.length || 0,
       icon: Folder,
-      description: "Active Flutter projects",
+      description: "Dự án Flutter đang hoạt động",
     },
     {
       title: "API Keys",
       value: apiKeys?.length || 0,
       icon: Key,
-      description: "Configured integrations",
+      description: "Tích hợp đã cấu hình",
     },
     {
-      title: "Completed",
+      title: "Hoàn Thành",
       value: projects?.filter((p) => p.status === "completed").length || 0,
       icon: Zap,
-      description: "Successfully deployed",
+      description: "Đã triển khai thành công",
     },
   ];
 
@@ -34,9 +34,9 @@ export default function Home() {
     <DashboardLayout>
       <div className="max-w-6xl mx-auto space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+          <h1 className="text-3xl font-bold text-foreground">Bảng Điều Khiển</h1>
           <p className="text-muted-foreground mt-2">
-            Welcome to your Flutter Project Management System
+            Chào mừng đến với Hệ Thống Quản Lý Dự Án Flutter
           </p>
         </div>
 
@@ -66,22 +66,22 @@ export default function Home() {
         {/* Quick Actions */}
         <Card>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle>Hành Động Nhanh</CardTitle>
             <CardDescription>
-              Get started with your Flutter project workflow
+              Bắt đầu với quy trình dự án Flutter của bạn
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
             <Link href="/projects/new">
               <Button className="w-full" size="lg">
                 <Folder className="h-4 w-4 mr-2" />
-                Create New Project
+                Tạo Dự Án Mới
               </Button>
             </Link>
             <Link href="/settings">
               <Button variant="outline" className="w-full" size="lg">
                 <Key className="h-4 w-4 mr-2" />
-                Manage API Keys
+                Quản Lý API Keys
               </Button>
             </Link>
           </CardContent>
