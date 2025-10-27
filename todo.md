@@ -70,3 +70,16 @@
 ## Bugs to Fix
 - [x] Fix Perplexity API "Bad Request" error (changed model from llama-3.1-sonar-small-128k-online to sonar)
 
+
+- [x] Fix Gemini API model name (gemini-1.5-pro → gemini-2.5-flash)
+- [ ] Fix "Run Analysis" button - Error 500 (testing after Gemini fix)
+
+
+
+## Phase 6: UI/UX Improvements
+- [x] Add clear tabs for 6 sections of Gemini Master Blueprint
+- [x] Add "Copy to [Tool]" buttons with tool-specific labels (Supabase, Vercel, Figma, FlutterFlow)
+- [x] Add color-coded badges for each tool (Supabase=green, Vercel=black, Figma=purple, FlutterFlow=blue)
+- [x] Add step-by-step instructions for each section
+- [x] Show which sections go to which tools clearly
+

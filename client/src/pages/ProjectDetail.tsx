@@ -257,8 +257,23 @@ export default function ProjectDetail() {
                 </TabsList>
 
                 <TabsContent value="overview" className="space-y-4">
+                  <Alert className="bg-blue-50 border-blue-200">
+                    <AlertDescription className="text-sm">
+                      📋 <strong>Purpose:</strong> High-level overview of tech stack, features, and monetization strategy. Use this for project documentation.
+                    </AlertDescription>
+                  </Alert>
                   <div>
-                    <h3 className="font-semibold mb-2">Tech Stack & Overview</h3>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="font-semibold">Tech Stack & Overview</h3>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(analysis.techRecommendations || "")}
+                      >
+                        <Copy className="h-4 w-4 mr-2" />
+                        Copy Overview
+                      </Button>
+                    </div>
                     <div className="bg-gray-50 p-4 rounded-lg">
                       <pre className="whitespace-pre-wrap text-sm">{analysis.techRecommendations || "No overview available"}</pre>
                     </div>
@@ -266,15 +281,21 @@ export default function ProjectDetail() {
                 </TabsContent>
 
                 <TabsContent value="schema" className="space-y-4">
+                  <Alert className="bg-green-50 border-green-200">
+                    <AlertDescription className="text-sm">
+                      🗄️ <strong>Copy to:</strong> <Badge className="bg-green-600">Supabase</Badge> SQL Editor → Run this SQL to create tables
+                    </AlertDescription>
+                  </Alert>
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold">Database Schema (SQL)</h3>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => copyToClipboard(analysis.dbSchema || "")}
+                      className="border-green-600 text-green-700 hover:bg-green-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy SQL
+                      Copy to Supabase
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -283,15 +304,21 @@ export default function ProjectDetail() {
                 </TabsContent>
 
                 <TabsContent value="rls" className="space-y-4">
+                  <Alert className="bg-green-50 border-green-200">
+                    <AlertDescription className="text-sm">
+                      🔒 <strong>Copy to:</strong> <Badge className="bg-green-600">Supabase</Badge> SQL Editor → Run after creating tables to enable security
+                    </AlertDescription>
+                  </Alert>
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold">Row Level Security Policies</h3>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => copyToClipboard(analysis.rlsPolicies || "")}
+                      className="border-green-600 text-green-700 hover:bg-green-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy SQL
+                      Copy to Supabase
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -300,15 +327,21 @@ export default function ProjectDetail() {
                 </TabsContent>
 
                 <TabsContent value="storage" className="space-y-4">
+                  <Alert className="bg-green-50 border-green-200">
+                    <AlertDescription className="text-sm">
+                      📦 <strong>Create in:</strong> <Badge className="bg-green-600">Supabase</Badge> Storage → Create buckets manually based on this config
+                    </AlertDescription>
+                  </Alert>
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold">Storage Buckets Configuration</h3>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => copyToClipboard(analysis.storageBuckets || "")}
+                      className="border-green-600 text-green-700 hover:bg-green-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy JSON
+                      Copy Config
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -317,15 +350,21 @@ export default function ProjectDetail() {
                 </TabsContent>
 
                 <TabsContent value="functions" className="space-y-4">
+                  <Alert className="bg-gray-50 border-gray-300">
+                    <AlertDescription className="text-sm">
+                      ⚡ <strong>Deploy to:</strong> <Badge className="bg-black">Vercel</Badge> → Create /api folder and paste these functions
+                    </AlertDescription>
+                  </Alert>
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold">Serverless Functions (Vercel)</h3>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => copyToClipboard(analysis.serverlessFunctions || "")}
+                      className="border-gray-800 text-gray-900 hover:bg-gray-50"
                     >
                       <Copy className="h-4 w-4 mr-2" />
-                      Copy Code
+                      Copy to Vercel
                     </Button>
                   </div>
                   <div className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto">
@@ -334,8 +373,24 @@ export default function ProjectDetail() {
                 </TabsContent>
 
                 <TabsContent value="prompts" className="space-y-4">
+                  <Alert className="bg-purple-50 border-purple-200">
+                    <AlertDescription className="text-sm">
+                      🎨 <strong>Use in:</strong> <Badge className="bg-purple-600">Figma</Badge> for UI design + <Badge className="bg-blue-600">FlutterFlow</Badge> for implementation
+                    </AlertDescription>
+                  </Alert>
                   <div>
-                    <h3 className="font-semibold mb-2">Prompt Library</h3>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="font-semibold">Prompt Library</h3>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(analysis.promptLibrary || "")}
+                        className="border-purple-600 text-purple-700 hover:bg-purple-50"
+                      >
+                        <Copy className="h-4 w-4 mr-2" />
+                        Copy Prompts
+                      </Button>
+                    </div>
                     <div className="bg-gray-50 p-4 rounded-lg">
                       <pre className="whitespace-pre-wrap text-sm">{analysis.promptLibrary || "No prompts available"}</pre>
                     </div>

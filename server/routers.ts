@@ -182,54 +182,63 @@ export const appRouter = router({
     runAnalysis: protectedProcedure
       .input(z.object({ projectId: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        const { getProjectById, getUserApiKeys, getProjectScreenshots, createProjectAnalysis, updateProject } = await import("./db");
-        const { decrypt } = await import("./encryption");
-        const { runProjectAnalysis } = await import("./aiIntegration");
-        
-        // Get project
-        const project = await getProjectById(input.projectId, ctx.user.id);
-        if (!project) throw new Error("Project not found");
-        
-        // Get API keys
-        const keys = await getUserApiKeys(ctx.user.id);
-        const apiKeysMap = keys.reduce((acc, key) => {
-          acc[key.keyName] = decrypt(key.keyValue);
-          return acc;
-        }, {} as Record<string, string>);
-        
-        // Check required keys
-        if (!apiKeysMap.PERPLEXITY_API_KEY || !apiKeysMap.OPENAI_API_KEY || !apiKeysMap.GEMINI_API_KEY) {
-          throw new Error("Missing required API keys. Please add PERPLEXITY_API_KEY, OPENAI_API_KEY, and GEMINI_API_KEY in Settings.");
-        }
-        
-        // Get screenshots
-        const screenshots = await getProjectScreenshots(input.projectId);
-        
-        // Run analysis
-        const result = await runProjectAnalysis(
-          {
-            projectName: project.name,
-            appStoreLink: project.appStoreLink || undefined,
-            featureDescription: project.featureDescription || undefined,
-            screenshotUrls: screenshots.map((s) => s.fileUrl),
-          },
-          {
-            perplexity: apiKeysMap.PERPLEXITY_API_KEY,
-            openai: apiKeysMap.OPENAI_API_KEY,
-            gemini: apiKeysMap.GEMINI_API_KEY,
+        try {
+          const { getProjectById, getUserApiKeys, getProjectScreenshots, createProjectAnalysis, updateProject } = await import("./db");
+          const { decrypt } = await import("./encryption");
+          const { runProjectAnalysis } = await import("./aiIntegration");
+          
+          // Get project
+          const project = await getProjectById(input.projectId, ctx.user.id);
+          if (!project) throw new Error("Project not found");
+          
+          // Get API keys
+          const keys = await getUserApiKeys(ctx.user.id);
+          const apiKeysMap = keys.reduce((acc, key) => {
+            acc[key.keyName] = decrypt(key.keyValue);
+            return acc;
+          }, {} as Record<string, string>);
+          
+          // Check required keys
+          if (!apiKeysMap.PERPLEXITY_API_KEY || !apiKeysMap.OPENAI_API_KEY || !apiKeysMap.GEMINI_API_KEY) {
+            throw new Error("Missing required API keys. Please add PERPLEXITY_API_KEY, OPENAI_API_KEY, and GEMINI_API_KEY in Settings.");
           }
-        );
-        
-        // Save analysis
-        await createProjectAnalysis({
-          projectId: input.projectId,
-          ...result,
-        });
-        
-        // Update project status
-        await updateProject(input.projectId, ctx.user.id, { status: "awaiting_design" });
-        
-        return { success: true };
+          
+          // Get screenshots
+          const screenshots = await getProjectScreenshots(input.projectId);
+          
+          console.log("[runAnalysis] Starting analysis for project:", project.name);
+          
+          // Run analysis
+          const result = await runProjectAnalysis(
+            {
+              projectName: project.name,
+              appStoreLink: project.appStoreLink || undefined,
+              featureDescription: project.featureDescription || undefined,
+              screenshotUrls: screenshots.map((s) => s.fileUrl),
+            },
+            {
+              perplexity: apiKeysMap.PERPLEXITY_API_KEY,
+              openai: apiKeysMap.OPENAI_API_KEY,
+              gemini: apiKeysMap.GEMINI_API_KEY,
+            }
+          );
+          
+          console.log("[runAnalysis] Analysis completed successfully");
+          
+          // Save analysis
+          await createProjectAnalysis({
+            projectId: input.projectId,
+            ...result,
+          });
+          
+          // Update project status
+          await updateProject(input.projectId, ctx.user.id, { status: "awaiting_design" });
+          
+          return { success: true };
+        } catch (error) {
+          console.error("[runAnalysis] Error:", error);
+          throw new Error(`Analysis failed: ${error instanceof Error ? error.message : String(error)}`);
+        }
       }),
     updateStep: protectedProcedure
       .input(
