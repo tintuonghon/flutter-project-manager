@@ -283,13 +283,26 @@ export const appRouter = router({
           return acc;
         }, {} as Record<string, string>);
         
-        // Check required keys
-        const requiredKeys = ["GITHUB_TOKEN", "VERCEL_TOKEN", "SUPABASE_URL", "SUPABASE_SERVICE_KEY"];
-        for (const key of requiredKeys) {
-          if (!apiKeysMap[key]) {
-            throw new Error(`Missing required API key: ${key}`);
+        // Helper function to get token with fallback names
+        const getToken = (primaryName: string, fallbackNames: string[] = []) => {
+          if (apiKeysMap[primaryName]) return apiKeysMap[primaryName];
+          for (const fallback of fallbackNames) {
+            if (apiKeysMap[fallback]) return apiKeysMap[fallback];
           }
-        }
+          return null;
+        };
+        
+        // Get tokens with fallback support
+        const githubToken = getToken("GITHUB_TOKEN", ["GITHUB_API_KEY"]);
+        const vercelToken = getToken("VERCEL_TOKEN", ["VERCEL_API_TOKEN"]);
+        const supabaseUrl = getToken("SUPABASE_URL");
+        const supabaseServiceKey = getToken("SUPABASE_SERVICE_KEY", ["SUPABASE_SERVICE_ROLE_KEY"]);
+        
+        // Check required keys
+        if (!githubToken) throw new Error("Missing GitHub token. Please add GITHUB_TOKEN or GITHUB_API_KEY in Settings.");
+        if (!vercelToken) throw new Error("Missing Vercel token. Please add VERCEL_TOKEN or VERCEL_API_TOKEN in Settings.");
+        if (!supabaseUrl) throw new Error("Missing Supabase URL. Please add SUPABASE_URL in Settings.");
+        if (!supabaseServiceKey) throw new Error("Missing Supabase service key. Please add SUPABASE_SERVICE_KEY or SUPABASE_SERVICE_ROLE_KEY in Settings.");
         
         try {
           // Update deployment status
@@ -299,13 +312,13 @@ export const appRouter = router({
           }
           
           // Step 1: Create GitHub repo
-          const githubUsername = await getGitHubUsername(apiKeysMap.GITHUB_TOKEN);
+          const githubUsername = await getGitHubUsername(githubToken);
           const repoName = normalizeProjectName(project.name) + "-backend";
           const { repoUrl, fullName } = await createGitHubRepo({
             name: repoName,
             description: `Backend for ${project.name}`,
             private: true,
-            githubToken: apiKeysMap.GITHUB_TOKEN,
+            githubToken,
           });
           
           // Update status
@@ -333,7 +346,7 @@ export const appRouter = router({
                 repoName,
                 owner: githubUsername,
                 files: functionFiles,
-                githubToken: apiKeysMap.GITHUB_TOKEN,
+                githubToken,
               });
             }
           }
@@ -347,7 +360,7 @@ export const appRouter = router({
           const { projectUrl } = await createVercelProject({
             name: repoName,
             githubRepoFullName: fullName,
-            vercelToken: apiKeysMap.VERCEL_TOKEN,
+            vercelToken,
           });
           
           // Update status
@@ -362,11 +375,11 @@ export const appRouter = router({
           await setVercelEnvVars({
             projectId: repoName,
             envVars: {
-              SUPABASE_URL: apiKeysMap.SUPABASE_URL,
-              SUPABASE_ANON_KEY: apiKeysMap.SUPABASE_ANON_KEY || "",
-              SUPABASE_SERVICE_KEY: apiKeysMap.SUPABASE_SERVICE_KEY,
+              SUPABASE_URL: supabaseUrl,
+              SUPABASE_ANON_KEY: getToken("SUPABASE_ANON_KEY") || "",
+              SUPABASE_SERVICE_KEY: supabaseServiceKey,
             },
-            vercelToken: apiKeysMap.VERCEL_TOKEN,
+            vercelToken,
           });
           
           // Update status
@@ -377,8 +390,8 @@ export const appRouter = router({
           // Step 5: Execute Supabase SQL
           if (analysisData.dbSchema) {
             await executeSupabaseSQL({
-              supabaseUrl: apiKeysMap.SUPABASE_URL,
-              supabaseServiceKey: apiKeysMap.SUPABASE_SERVICE_KEY,
+            supabaseUrl,
+            supabaseServiceKey,
               sql: analysisData.dbSchema,
             });
           }
