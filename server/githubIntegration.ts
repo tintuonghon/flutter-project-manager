@@ -23,7 +23,7 @@ export async function createGitHubRepo(params: CreateRepoParams): Promise<{ repo
   const response = await fetch("https://api.github.com/user/repos", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       "Content-Type": "application/json",
       Accept: "application/vnd.github.v3+json",
     },
@@ -36,7 +36,13 @@ export async function createGitHubRepo(params: CreateRepoParams): Promise<{ repo
   });
 
   if (!response.ok) {
-    const error = await response.json();
+    const error = await response.json().catch(() => ({ message: response.statusText }));
+    console.error('[GitHub] Repository creation failed:', {
+      status: response.status,
+      statusText: response.statusText,
+      error,
+      repoName: name,
+    });
     throw new Error(`GitHub API error: ${error.message || response.statusText}`);
   }
 
@@ -53,7 +59,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
   // Get the default branch (usually 'main' or 'master')
   const branchResponse = await fetch(`https://api.github.com/repos/${owner}/${repoName}/branches/main`, {
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       Accept: "application/vnd.github.v3+json",
     },
   });
@@ -68,7 +74,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
   // Get the tree SHA from the latest commit
   const commitResponse = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits/${latestCommitSha}`, {
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       Accept: "application/vnd.github.v3+json",
     },
   });
@@ -82,7 +88,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
       const blobResponse = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/blobs`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${githubToken}`,
+          Authorization: `token ${githubToken}`,
           "Content-Type": "application/json",
           Accept: "application/vnd.github.v3+json",
         },
@@ -106,7 +112,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
   const treeResponse = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/trees`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       "Content-Type": "application/json",
       Accept: "application/vnd.github.v3+json",
     },
@@ -122,7 +128,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
   const newCommitResponse = await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       "Content-Type": "application/json",
       Accept: "application/vnd.github.v3+json",
     },
@@ -139,7 +145,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
   await fetch(`https://api.github.com/repos/${owner}/${repoName}/git/refs/heads/main`, {
     method: "PATCH",
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       "Content-Type": "application/json",
       Accept: "application/vnd.github.v3+json",
     },
@@ -152,7 +158,7 @@ export async function pushCodeToGitHub(params: PushCodeParams): Promise<void> {
 export async function getGitHubUsername(githubToken: string): Promise<string> {
   const response = await fetch("https://api.github.com/user", {
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      Authorization: `token ${githubToken}`,
       Accept: "application/vnd.github.v3+json",
     },
   });

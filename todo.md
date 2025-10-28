@@ -104,3 +104,6 @@
 
 - [x] Fix GitHub API error - Token name mismatch - Added fallback support for GITHUB_TOKEN/GITHUB_API_KEY, VERCEL_TOKEN/VERCEL_API_TOKEN, SUPABASE_SERVICE_KEY/SUPABASE_SERVICE_ROLE_KEY
 
+
+- [x] Fix GitHub authentication - Changed from Bearer to token prefix for classic PAT support + added detailed error logging
+
