@@ -258,7 +258,10 @@ export const appRouter = router({
         return { success: true };
       }),
     deployBackend: protectedProcedure
-      .input(z.object({ projectId: z.number() }))
+      .input(z.object({ 
+        projectId: z.number(),
+        mode: z.enum(["auto", "manual"]).default("auto")
+      }))
       .mutation(async ({ ctx, input }) => {
         const { getProjectById, getProjectAnalysis, getUserApiKeys } = await import("./db");
         const { decrypt } = await import("./encryption");
@@ -298,27 +301,83 @@ export const appRouter = router({
         const supabaseUrl = getToken("SUPABASE_URL");
         const supabaseServiceKey = getToken("SUPABASE_SERVICE_KEY", ["SUPABASE_SERVICE_ROLE_KEY"]);
         
-        // Check required keys
-        if (!githubToken) throw new Error("Missing GitHub token. Please add GITHUB_TOKEN or GITHUB_API_KEY in Settings.");
-        if (!vercelToken) throw new Error("Missing Vercel token. Please add VERCEL_TOKEN or VERCEL_API_TOKEN in Settings.");
+        // Check required keys based on mode
+        if (input.mode === "auto") {
+          if (!githubToken) throw new Error("Missing GitHub token. Please add GITHUB_TOKEN or GITHUB_API_KEY in Settings.");
+          if (!vercelToken) throw new Error("Missing Vercel token. Please add VERCEL_TOKEN or VERCEL_API_TOKEN in Settings.");
+        }
         if (!supabaseUrl) throw new Error("Missing Supabase URL. Please add SUPABASE_URL in Settings.");
         if (!supabaseServiceKey) throw new Error("Missing Supabase service key. Please add SUPABASE_SERVICE_KEY or SUPABASE_SERVICE_ROLE_KEY in Settings.");
         
         try {
           // Update deployment status
           const db = await import("./db").then(m => m.getDb());
+          
+          // Manual mode: Skip GitHub/Vercel, only setup Supabase
+          if (input.mode === "manual") {
+            if (db) {
+              await db.update(projectAnalysis).set({ deploymentStatus: "executing_sql" }).where(eq(projectAnalysis.id, analysisData.id));
+            }
+            
+            // Execute Supabase SQL
+            if (analysisData.dbSchema) {
+              await executeSupabaseSQL({
+                supabaseUrl,
+                supabaseServiceKey,
+                sql: analysisData.dbSchema,
+              });
+            }
+            
+            // Execute RLS Policies
+            if (analysisData.rlsPolicies) {
+              await executeSupabaseSQL({
+                supabaseUrl,
+                supabaseServiceKey,
+                sql: analysisData.rlsPolicies,
+              });
+            }
+            
+            // Create storage buckets
+            if (analysisData.storageBuckets) {
+              try {
+                const buckets = JSON.parse(analysisData.storageBuckets);
+                await createMultipleBuckets(
+                  supabaseUrl!,
+                  supabaseServiceKey!,
+                  buckets
+                );
+              } catch (e) {
+                console.error("Failed to parse/create storage buckets:", e);
+              }
+            }
+            
+            // Mark as completed
+            if (db) {
+              await db.update(projectAnalysis).set({ 
+                deploymentStatus: "manual_setup_complete"
+              }).where(eq(projectAnalysis.id, analysisData.id));
+            }
+            
+            return {
+              success: true,
+              mode: "manual",
+              message: "Supabase setup completed. Download serverless functions code and deploy manually."
+            };
+          }
+          
+          // Auto mode: Full automation
           if (db) {
             await db.update(projectAnalysis).set({ deploymentStatus: "creating_repo" }).where(eq(projectAnalysis.id, analysisData.id));
           }
           
           // Step 1: Create GitHub repo
-          const githubUsername = await getGitHubUsername(githubToken);
+          const githubUsername = await getGitHubUsername(githubToken!);
           const repoName = normalizeProjectName(project.name) + "-backend";
           const { repoUrl, fullName } = await createGitHubRepo({
             name: repoName,
             description: `Backend for ${project.name}`,
             private: true,
-            githubToken,
+            githubToken: githubToken!,
           });
           
           // Update status
@@ -346,7 +405,7 @@ export const appRouter = router({
                 repoName,
                 owner: githubUsername,
                 files: functionFiles,
-                githubToken,
+                githubToken: githubToken!,
               });
             }
           }
@@ -360,7 +419,7 @@ export const appRouter = router({
           const { projectUrl } = await createVercelProject({
             name: repoName,
             githubRepoFullName: fullName,
-            vercelToken,
+            vercelToken: vercelToken!,
           });
           
           // Update status
@@ -375,11 +434,11 @@ export const appRouter = router({
           await setVercelEnvVars({
             projectId: repoName,
             envVars: {
-              SUPABASE_URL: supabaseUrl,
+              SUPABASE_URL: supabaseUrl!,
               SUPABASE_ANON_KEY: getToken("SUPABASE_ANON_KEY") || "",
-              SUPABASE_SERVICE_KEY: supabaseServiceKey,
+              SUPABASE_SERVICE_KEY: supabaseServiceKey!,
             },
-            vercelToken,
+            vercelToken: vercelToken!,
           });
           
           // Update status

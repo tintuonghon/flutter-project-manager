@@ -76,8 +76,8 @@ export default function ProjectDetail() {
     runAnalysisMutation.mutate({ projectId });
   };
 
-  const handleDeployBackend = () => {
-    deployBackendMutation.mutate({ projectId });
+  const handleDeployBackend = (mode: "auto" | "manual" = "auto") => {
+    deployBackendMutation.mutate({ projectId, mode });
   };
 
   const handleSaveFigmaLink = () => {
@@ -425,14 +425,15 @@ export default function ProjectDetail() {
                 </TabsContent>
               </Tabs>
 
-              {/* Deploy Backend Button */}
+              {/* Deploy Backend Buttons */}
               {analysis && (
                 <div className="mt-6 p-4 bg-purple-50 border border-purple-200 rounded-lg">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <h4 className="font-semibold text-purple-900 mb-1">Deploy Backend Automatically</h4>
+                      <h4 className="font-semibold text-purple-900 mb-1">Deploy Backend</h4>
                       <p className="text-sm text-purple-700 mb-3">
-                        Automatically create GitHub repo, deploy to Vercel, setup Supabase SQL and storage buckets
+                        <strong>Auto:</strong> Tự động tạo GitHub repo, deploy Vercel, setup Supabase<br/>
+                        <strong>Manual:</strong> Chỉ setup Supabase, bạn tự deploy GitHub/Vercel
                       </p>
                       {analysis.deploymentStatus && (
                         <Alert className="mb-3">
@@ -466,23 +467,43 @@ export default function ProjectDetail() {
                         </div>
                       )}
                     </div>
-                    <Button
-                      onClick={handleDeployBackend}
-                      disabled={deployBackendMutation.isPending || analysis.deploymentStatus === "completed"}
-                      className="bg-purple-600 hover:bg-purple-700"
-                    >
-                      {deployBackendMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          Deploying...
-                        </>
-                      ) : (
-                        <>
-                          <Rocket className="h-4 w-4 mr-2" />
-                          {analysis.deploymentStatus === "completed" ? "Deployed" : "Deploy Now"}
-                        </>
-                      )}
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => handleDeployBackend("manual")}
+                        disabled={deployBackendMutation.isPending || analysis.deploymentStatus === "completed" || analysis.deploymentStatus === "manual_setup_complete"}
+                        variant="outline"
+                        className="border-purple-600 text-purple-600 hover:bg-purple-50"
+                      >
+                        {deployBackendMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            Deploying...
+                          </>
+                        ) : (
+                          <>
+                            <Rocket className="h-4 w-4 mr-2" />
+                            Manual Deploy
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        onClick={() => handleDeployBackend("auto")}
+                        disabled={deployBackendMutation.isPending || analysis.deploymentStatus === "completed"}
+                        className="bg-purple-600 hover:bg-purple-700"
+                      >
+                        {deployBackendMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            Deploying...
+                          </>
+                        ) : (
+                          <>
+                            <Rocket className="h-4 w-4 mr-2" />
+                            Auto Deploy
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}

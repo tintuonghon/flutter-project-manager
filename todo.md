@@ -107,3 +107,8 @@
 
 - [x] Fix GitHub authentication - Changed from Bearer to token prefix for classic PAT support + added detailed error logging
 
+
+
+## New Features
+- [x] Add Manual Deploy Mode - Skip GitHub/Vercel automation, only setup Supabase (SQL + RLS + Buckets)
+
