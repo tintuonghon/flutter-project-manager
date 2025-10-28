@@ -265,6 +265,7 @@ export const appRouter = router({
         const { createGitHubRepo, pushCodeToGitHub, getGitHubUsername } = await import("./githubIntegration");
         const { createVercelProject, setVercelEnvVars } = await import("./vercelIntegration");
         const { executeSupabaseSQL, createMultipleBuckets } = await import("./supabaseIntegration");
+        const { normalizeProjectName } = await import("./nameNormalizer");
         const { eq } = await import("drizzle-orm");
         const { projectAnalysis } = await import("../drizzle/schema");
         
@@ -299,7 +300,7 @@ export const appRouter = router({
           
           // Step 1: Create GitHub repo
           const githubUsername = await getGitHubUsername(apiKeysMap.GITHUB_TOKEN);
-          const repoName = project.name.toLowerCase().replace(/[^a-z0-9-]/g, "-") + "-backend";
+          const repoName = normalizeProjectName(project.name) + "-backend";
           const { repoUrl, fullName } = await createGitHubRepo({
             name: repoName,
             description: `Backend for ${project.name}`,

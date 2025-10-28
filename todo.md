@@ -96,3 +96,8 @@
 - [x] Check if GITHUB_TOKEN exists in Settings (Confirmed: All tokens present)
 - [x] Confirmed all required tokens available (GITHUB_API_KEY, VERCEL_API_TOKEN, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY)
 
+
+
+## Bugs to Fix
+- [x] Fix Vercel project name validation error (cannot contain '---' sequence) - Created nameNormalizer.ts utility
+
